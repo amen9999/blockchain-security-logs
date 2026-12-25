@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import SecurityLogsABI from './contracts/SecurityLogs.json';
+import { verifyLogs } from './logChain';
 
 // Default: address of the first contract deployed on a fresh local Hardhat node.
 const CONTRACT_ADDRESS =
-  process.env.REACT_APP_CONTRACT_ADDRESS || "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+  import.meta.env.VITE_CONTRACT_ADDRESS || "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
 function App() {
   const [account, setAccount] = useState(null);
@@ -20,11 +21,6 @@ function App() {
     }
   }, []);
 
-  const generateHash = (user, actionType, details, timestamp) => {
-    const data = user + actionType + details + timestamp.toString();
-    return ethers.keccak256(ethers.toUtf8Bytes(data));
-  };
-
   const connectWallet = async () => {
     if (window.ethereum) {
       try {
@@ -36,10 +32,10 @@ function App() {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const signer = await provider.getSigner();
         const con = new ethers.Contract(CONTRACT_ADDRESS, SecurityLogsABI.abi, signer);
+        await loadLogs(con);
         setAccount(accounts[0]);
         setContract(con);
         setStatus("Connected: " + accounts[0]);
-        await loadLogs(con);
       } catch (err) {
         setStatus("Error: " + err.message);
       }
@@ -49,21 +45,24 @@ function App() {
   };
 
   const loadLogs = async (con) => {
-    try {
-      const allLogs = await con.getAllLogs();
-      setLogs(allLogs);
-    } catch (err) {
-      console.error(err);
-    }
+    const allLogs = await con.getAllLogs();
+    const valid = verifyLogs(allLogs);
+    setLogs(allLogs.map((log, i) => ({
+      user: log.user,
+      actionType: log.actionType,
+      details: log.details,
+      timestamp: log.timestamp,
+      logHash: log.logHash,
+      isSuspicious: log.isSuspicious,
+      isValid: valid[i],
+    })));
   };
 
   const addLog = async (actionType, details) => {
     if (!contract) return;
     setLoading(true);
     try {
-      const timestamp = Math.floor(Date.now() / 1000);
-      const logHash = generateHash(account, actionType, details, timestamp);
-      const tx = await contract.addLog(actionType, details, logHash);
+      const tx = await contract.addLog(actionType, details);
       await tx.wait();
       setStatus("Log recorded: " + actionType);
       await loadLogs(contract);
@@ -110,6 +109,7 @@ function App() {
                   <th style={thStyle}>Action</th>
                   <th style={thStyle}>Details</th>
                   <th style={thStyle}>Hash</th>
+                  <th style={thStyle}>Hash check</th>
                   <th style={thStyle}>Time</th>
                   <th style={thStyle}>Suspicious</th>
                 </tr>
@@ -120,7 +120,8 @@ function App() {
                     <td style={tdStyle}>{log.user.slice(0, 6)}...{log.user.slice(-4)}</td>
                     <td style={tdStyle}>{log.actionType}</td>
                     <td style={tdStyle}>{log.details}</td>
-                    <td style={tdStyle}>{log.logHash ? log.logHash.slice(0, 10) + '...' : 'N/A'}</td>
+                    <td style={tdStyle}>{log.logHash.slice(0, 10)}...</td>
+                    <td style={tdStyle}>{log.isValid ? 'VERIFIED' : 'MISMATCH'}</td>
                     <td style={tdStyle}>{new Date(Number(log.timestamp) * 1000).toLocaleString()}</td>
                     <td style={tdStyle}>{log.isSuspicious ? 'SUSPICIOUS' : 'OK'}</td>
                   </tr>
