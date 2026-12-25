@@ -1,13 +1,12 @@
 {
-  "name": "blockchain",
+  "name": "security-logs-contract",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "SecurityLogs smart contract, built and deployed with Hardhat 3",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "compile": "hardhat compile",
+    "node": "hardhat node",
+    "deploy": "hardhat run scripts/deploy.mjs --network localhost"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
@@ -17,5 +16,6 @@
     "ethers": "^6.16.0",
     "hardhat": "^3.5.1",
     "typescript": "~6.0.3"
-  }
+  },
+  "private": true
 }
