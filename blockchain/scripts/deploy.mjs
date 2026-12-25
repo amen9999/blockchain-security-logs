@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import hardhat from "hardhat";
 
 async function main() {
@@ -15,6 +16,13 @@ async function main() {
   
   const address = await contract.getAddress();
   console.log("SecurityLogs deployed to:", address);
+
+  // Tells the web app which contract to use.
+  await writeFile(
+    new URL("../../frontend/.env.local", import.meta.url),
+    `VITE_CONTRACT_ADDRESS=${address}\n`,
+  );
+  console.log("Address saved in frontend/.env.local");
 }
 
 main().catch((error) => {

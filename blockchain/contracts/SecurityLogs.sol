@@ -12,13 +12,20 @@ contract SecurityLogs {
     }
 
     Log[] public logs;
+
+    /// Hash of the newest log. It depends on every log stored before it.
+    bytes32 public lastLogHash;
+
     mapping(address => uint256[]) public userLogs;
     mapping(address => uint256) public lastLoginTime;
     mapping(address => uint256) public loginCount;
 
     event LogAdded(address indexed user, string actionType, uint256 timestamp, bytes32 logHash, bool isSuspicious);
 
-    function addLog(string memory actionType, string memory details, bytes32 logHash) public {
+    /// Stores an event and links it to the previous one:
+    /// logHash = keccak256(abi.encode(previousHash, user, actionType, details, timestamp, isSuspicious))
+    /// The first log uses a zero previousHash.
+    function addLog(string memory actionType, string memory details) public {
         bool suspicious = false;
 
         if (keccak256(bytes(actionType)) == keccak256(bytes("LOGIN"))) {
@@ -33,6 +40,11 @@ contract SecurityLogs {
                 suspicious = true;
             }
         }
+
+        bytes32 logHash = keccak256(
+            abi.encode(lastLogHash, msg.sender, actionType, details, block.timestamp, suspicious)
+        );
+        lastLogHash = logHash;
 
         Log memory newLog = Log({
             user: msg.sender,
