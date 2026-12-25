@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import SecurityLogsABI from './contracts/SecurityLogs.json';
 
-const CONTRACT_ADDRESS = "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707";
+// Default: address of the first contract deployed on a fresh local Hardhat node.
+const CONTRACT_ADDRESS =
+  process.env.REACT_APP_CONTRACT_ADDRESS || "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
 function App() {
   const [account, setAccount] = useState(null);

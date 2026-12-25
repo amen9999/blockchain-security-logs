@@ -29,3 +29,6 @@
 
 # Snapshot cheatcodes output
 /snapshots
+
+# Hardhat Ignition records of local deployments
+/ignition/deployments/chain-31337
